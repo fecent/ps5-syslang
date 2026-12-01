@@ -18,7 +18,12 @@ HOST_CC ?= cc
 SYSLANG_DEBUG ?= 0
 SYSLANG_LOGGING ?= $(SYSLANG_DEBUG)
 SYSLANG_DIAGNOSTIC ?= 0
-BUILD_CONFIG := $(INTERMEDIATE_DIR)/.syslang-config-$(SYSLANG_DEBUG)-$(SYSLANG_LOGGING)-$(SYSLANG_DIAGNOSTIC)
+
+# Wait for the language setting to become visible, then allow ShellUI to settle
+# before requesting navigation to the PS5 Home screen.
+SYSLANG_LANGUAGE_TIMEOUT_MS ?= 15000
+SYSLANG_HOME_SETTLE_MS ?= 3000
+BUILD_CONFIG := $(INTERMEDIATE_DIR)/.syslang-config-$(SYSLANG_DEBUG)-$(SYSLANG_LOGGING)-$(SYSLANG_DIAGNOSTIC)-$(SYSLANG_LANGUAGE_TIMEOUT_MS)-$(SYSLANG_HOME_SETTLE_MS)
 BUILD_FLAGS := -O0 -DSYSLANG_LOGGING=$(SYSLANG_LOGGING) -DSYSLANG_DIAGNOSTIC=$(SYSLANG_DIAGNOSTIC)
 ifeq ($(SYSLANG_DEBUG),1)
 BUILD_FLAGS += -g
@@ -27,9 +32,11 @@ BUILD_FLAGS += -g0 -Wl,--strip-debug
 endif
 
 CXXFLAGS := -Wall -Werror $(BUILD_FLAGS) -std=c++17 -Isrc
-CFLAGS := -Wall -Werror $(BUILD_FLAGS) -I$(ELFLDR_DIR)
+CFLAGS := -Wall -Werror $(BUILD_FLAGS) -I$(ELFLDR_DIR) \
+	-DSYSLANG_LANGUAGE_TIMEOUT_MS=$(SYSLANG_LANGUAGE_TIMEOUT_MS) \
+	-DSYSLANG_HOME_SETTLE_MS=$(SYSLANG_HOME_SETTLE_MS)
 HOOK_FLAGS := -nostdlib -nostartfiles -shared -fPIC -ffreestanding -fno-exceptions -fno-rtti -fvisibility=hidden -Wl,-T,src/hook.ld -Wl,-Bsymbolic -Wl,--no-undefined
-LDLIBS := -lSceSystemService -lkernel_sys
+LDLIBS := -lSceSystemService -lSceUserService -lkernel_sys
 
 all: $(ELFS)
 

@@ -31,7 +31,23 @@ Intermediate hook build files are kept under `hook-build/`.
 
 ## Usage
 
-Send the ELF for the target language code to `ps5-elfldr` (9021 port or `Payload Manager`). The loader finds `SceShellUI` and injects the embedded hook.
+Send the ELF for the target language code to `ps5-elfldr` (9021 port or `Payload Manager`). The loader finds `SceShellUI` and injects the embedded hook. After the
+language setting is reported by `sceSystemServiceParamGetInt`, it waits for
+ShellUI to settle and requests navigation to the PS5 Games Home screen through
+`libSceShellUIUtil.sprx`. This is integrated into the same ELF; no second
+payload is required.
+
+The default wait for the language setting is 15 seconds, followed by a 3-second
+ShellUI settling delay. These can be adjusted at build time:
+
+```bash
+make SYSLANG_LANGUAGE_TIMEOUT_MS=20000 SYSLANG_HOME_SETTLE_MS=4000
+```
+
+If the target language is already active, the payload skips the language hook
+and requests Home after the settling delay. If a language change cannot be
+confirmed, it deliberately skips Home navigation rather than risk interrupting
+the change.
 
 Examples:
 
